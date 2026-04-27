@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sheet Music Viewer</title>
+
+  <!-- PDF.js CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+
+  <style>
+    body {
+      margin: 0;
+      background: black;
+      text-align: center;
+      color: white;
+    }
+    canvas {
+      width: 100%;
+      height: auto;
+    }
+    #controls {
+      position: fixed;
+      bottom: 10px;
+      width: 100%;
+    }
+    button {
+      font-size: 18px;
+      padding: 10px 20px;
+      margin: 5px;
+    }
+  </style>
+</head>
+<body>
+
+<h3>Load Sheet Music</h3>
+<input type="file" id="fileInput" accept="application/pdf">
+
+<canvas id="pdfCanvas"></canvas>
+
+<div id="controls">
+  <button onclick="prevPage()">⬅️ Prev</button>
+  <button onclick="nextPage()">Next ➡️</button>
+</div>
+
+<script>
+let pdfDoc = null;
+let pageNum = 1;
+let canvas = document.getElementById('pdfCanvas');
+let ctx = canvas.getContext('2d');
+
+document.getElementById('fileInput').addEventListener('change', function(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+
+  const reader = new FileReader();
+
+  reader.onload = function() {
+    const typedarray = new Uint8Array(this.result);
+
+    pdfjsLib.getDocument(typedarray).promise.then(function(pdf) {
+      pdfDoc = pdf;
+      pageNum = 1;
+      renderPage(pageNum);
+    });
+  };
+
+  reader.readAsArrayBuffer(file);
+});
+
+function renderPage(num) {
+  pdfDoc.getPage(num).then(function(page) {
+    const viewport = page.getViewport({ scale: 1.5 });
+    canvas.height = viewport.height;
+    canvas.width = viewport.width;
+
+    const renderContext = {
+      canvasContext: ctx,
+      viewport: viewport
+    };
+    page.render(renderContext);
+  });
+}
+
+function nextPage() {
+  if (pageNum < pdfDoc.numPages) {
+    pageNum++;
+    renderPage(pageNum);
+  }
+}
+
+function prevPage() {
+  if (pageNum > 1) {
+    pageNum--;
+    renderPage(pageNum);
+  }
+}
+
+// Tap screen to turn page
+canvas.addEventListener("click", function(e) {
+  if (e.clientX > window.innerWidth / 2) {
+    nextPage();
+  } else {
+    prevPage();
+  }
+});
+</script>
+
+</body>
+</html>
